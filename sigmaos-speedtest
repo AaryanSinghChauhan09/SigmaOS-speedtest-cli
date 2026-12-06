@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# sigmaos-speedtest — internet speed test for SigmaOS.
+# Uses speedtest-cli(1) when installed, else a curl-based download test
+# against a configurable endpoint, else a DNS/TCP latency probe.
+# Inspired by speedtest.net CLI, `speedtest-cli`, and fast.com.
+#
+# Commands:
+#   sigmaos-speedtest          Full test (download+upload+ping)
+#   sigmaos-speedtest down     Download throughput only
+#   sigmaos-speedtest ping     Latency to gateway + DNS only
+#   sigmaos-speedtest server   Show selected test server
+#   -h, --help                 Show this help
+#
+# Env: SIGMAOS_SPEEDTEST_SERVER  Override server (speedtest-cli --server)
+#      SIGMAOS_SPEEDTEST_URL     Override download URL for curl fallback
+#
+# Exit code: 0 ok, 1 usage, 2 no test backend.
+
+set -u
+PROG="sigmaos-speedtest"
+ST="${SIGMAOS_SPEEDTEST_BIN:-speedtest-cli}"
+CURL="${SIGMAOS_CURL:-curl}"
+PING="${SIGMAOS_PING:-ping}"
+URL="${SIGMAOS_SPEEDTEST_URL:-https://speed.cloudflare.com/__down?bytes=25000000}"
+SERVER="${SIGMAOS_SPEEDTEST_SERVER:-}"
+
+usage() {
+    cat <<EOF
+Usage: $PROG [command]
+
+  (none)      Full speed test
+  down        Download throughput only
+  ping        Latency checks (gateway, DNS, HTTP)
+  server      Show test server
+  -h, --help  Show this help
+EOF
+}
+
+have_st() { command -v "$ST" >/dev/null 2>&1; }
+have_curl() { command -v "$CURL" >/dev/null 2>&1; }
+
+cmd_full() {
+    if have_st; then
+        local args=(--simple)
+        [[ -n "$SERVER" ]] && args+=(--server "$SERVER")
+        "$ST" "${args[@]}" 2>&1
+    elif have_curl; then
+        echo "$PROG: speedtest-cli not found — running curl download test"
+        cmd_down
+        cmd_ping
+    else
+        echo "$PROG: neither speedtest-cli nor curl available" >&2; return 2
+    fi
+}
+
+cmd_down() {
+    if have_st; then
+        "$ST" --simple 2>&1 | grep -iE 'download|ping|upload'
+    elif have_curl; then
+        local tmp; tmp=$(mktemp)
+        local start end
+        start=$(date +%s%N)
+        "$CURL" -s -o "$tmp" --max-time 30 "$URL" || { rm -f "$tmp"; echo "$PROG: download failed" >&2; return 1; }
+        end=$(date +%s%N)
+        local bytes speed
+        bytes=$(stat -c %s "$tmp" 2>/dev/null || echo 0); rm -f "$tmp"
+        speed=$(awk -v b="$bytes" -v ns="$((end-start))" 'BEGIN{printf "%.1f", (b*8)/(ns/1e9)/1e6}')
+        echo "Download: ${speed} Mbps (${bytes} bytes in $(( (end-start)/1000000 ))ms)"
+    else
+        echo "$PROG: no backend" >&2; return 2
+    fi
+}
+
+cmd_ping() {
+    local gw
+    gw=$(ip route 2>/dev/null | awk '/default/ {print $3; exit}')
+    [[ -n "$gw" ]] && { printf 'Gateway %-15s ' "$gw"; "$PING" -c2 -W2 "$gw" 2>/dev/null | grep 'avg' || echo unreachable; }
+    printf 'DNS %-15s ' "1.1.1.1"; "$PING" -c2 -W2 1.1.1.1 2>/dev/null | grep 'avg' || echo unreachable
+    if have_curl; then
+        printf 'HTTP '; "$CURL" -so /dev/null -w '%{time_total}s connect=%{time_connect}s tls=%{time_appconnect}s\n' --max-time 10 https://example.com 2>/dev/null || echo unreachable
+    fi
+}
+
+cmd_server() {
+    if have_st; then
+        "$ST" --list 2>/dev/null | head -10 || echo "server list unavailable"
+    else
+        echo "speedtest-cli not installed; using $URL"
+    fi
+}
+
+case "${1:-full}" in
+    ""|full)  cmd_full ;;
+    down)    cmd_down ;;
+    ping)    cmd_ping ;;
+    server)  cmd_server ;;
+    -h|--help|help) usage; exit 0 ;;
+    *) echo "$PROG: unknown command: $1" >&2; usage >&2; exit 1 ;;
+esac
