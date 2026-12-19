@@ -1,6 +1,6 @@
 ---
 name: sigmaos-speedtest-cli-maintenance
-description: Maintain SigmaOS-speedtest-cli (sigmaos): Speed test — speedtest-cli/curl/latency fallbacks.
+description: "Maintain SigmaOS-speedtest-cli (sigmaos): Speed test — speedtest-cli/curl/latency fallbacks."
 ---
 
 # SigmaOS-speedtest-cli Maintenance & Parity Skill
