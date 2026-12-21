@@ -1,12 +1,11 @@
 # Changelog
 
-All notable changes to `SigmaOS-speedtest-cli` are documented in this file.
-
-The format is based on Keep a Changelog, and this project adheres to
-Semantic Versioning for its component contract.
-
-## [Unreleased]
+## Unreleased
 
 ### Added
 
-- Initial SigmaOS component implementation: Speed test — speedtest-cli/curl/latency fallbacks.
+- initial speedtest-cli component (2026-12-06, `691813b`)
+
+### Changed
+
+- tools-sigmaos.sh: replace stub with working interconnect tool (2026-12-08, `f1f88c8`)
