@@ -1,6 +1,7 @@
 ## SigmaOS-speedtest-cli
 
 - [Home](Home.md)
+- [Development-Plan](Development-Plan.md) — SigmaOS-speedtest-cli — Development Plan
 - [speedtest-cli_Wiki](speedtest-cli_Wiki.md) — SigmaOS-speedtest-cli Component Wiki
 
 ## Fleet
