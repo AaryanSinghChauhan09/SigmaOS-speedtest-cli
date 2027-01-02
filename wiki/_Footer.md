@@ -1,0 +1,1 @@
+**SigmaOS-speedtest-cli** · [Repository](https://github.com/AaryanSinghChauhan09/SigmaOS-speedtest-cli) · [Issues](https://github.com/AaryanSinghChauhan09/SigmaOS-speedtest-cli/issues) · [SigmaOS Wiki](https://github.com/AaryanSinghChauhan09/SigmaOS/wiki)
